@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supernote Viewer</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="topbar-group topbar-left">
+        <button id="btn-toggle-left" class="icon-btn" title="Toggle Sources Sidebar" aria-label="Toggle Sources Sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="9" y1="4" x2="9" y2="20"/>
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-badge">SN</span>
+          <span class="brand-title">Supernote Viewer</span>
+        </div>
+        <button id="active-source-pill" class="source-pill" title="Active Source (click to switch)">
+          <span class="dot"></span>
+          <span id="active-source-label">No source selected</span>
+        </button>
+      </div>
+
+      <div class="topbar-group topbar-center">
+        <span id="note-title-bar" class="note-title-bar" title="Open notebook">No note open</span>
+
+        <div class="divider"></div>
+
+        <div class="page-stepper" aria-label="Page navigation">
+          <button id="btn-prev-page" class="icon-btn" title="Previous Page (Left Arrow)" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <input id="page-number-input" type="number" min="1" value="1" class="page-input" disabled aria-label="Current page">
+          <span id="page-total-label" class="page-total">/ 0</span>
+          <button id="btn-next-page" class="icon-btn" title="Next Page (Right Arrow)" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="segmented" role="group" aria-label="View mode">
+          <button id="btn-view-single" class="seg-btn active" data-view="single" title="Single Page View">Single</button>
+          <button id="btn-view-continuous" class="seg-btn" data-view="continuous" title="Continuous Scroll View">Scroll</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="zoom-controls" aria-label="Zoom controls">
+          <button id="btn-zoom-out" class="icon-btn" title="Zoom Out (-)" disabled>−</button>
+          <span id="zoom-readout" class="zoom-readout">Fit W</span>
+          <button id="btn-zoom-in" class="icon-btn" title="Zoom In (+)" disabled>+</button>
+          <button id="btn-fit-width" class="chip-btn active" title="Fit Width (W)" disabled>Fit W</button>
+          <button id="btn-fit-page" class="chip-btn" title="Fit Page (F)" disabled>Fit P</button>
+        </div>
+      </div>
+
+      <div class="topbar-group topbar-right">
+        <button id="btn-paper-mode" class="chip-btn" title="Cycle Paper Tone (Normal / Warm / Night Invert)">
+          Paper: <strong id="paper-mode-label">Normal</strong>
+        </button>
+
+        <button id="btn-theme-toggle" class="icon-btn" title="Toggle Dark/Light Theme (D)" aria-label="Toggle Theme">
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <div class="dropdown">
+          <button id="btn-export-menu" class="chip-btn" disabled>Export ▾</button>
+          <div id="export-dropdown" class="dropdown-menu hidden">
+            <button id="btn-export-png" class="dropdown-item">Current Page as PNG</button>
+            <button id="btn-export-pdf" class="dropdown-item">Full Notebook as PDF</button>
+          </div>
+        </div>
+
+        <button id="btn-toggle-right" class="icon-btn" title="Toggle Inspector Panel" aria-label="Toggle Inspector">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="15" y1="4" x2="15" y2="20"/>
+          </svg>
+        </button>
+
+        <button id="btn-exit-app" class="chip-btn exit-btn" title="Shut down server and close Command Prompt">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Three-Pane Body -->
+    <div class="workspace">
+      <!-- Left Sidebar: Sources & Browser -->
+      <aside id="left-sidebar" class="sidebar sidebar-left">
+        <div class="source-tabs" role="tablist">
+          <button class="source-tab active" data-source-tab="local">Local Folders</button>
+          <button class="source-tab" data-source-tab="mtp">Manta USB</button>
+          <button class="source-tab" data-source-tab="recent">Recent / Drop</button>
+        </div>
+
+        <!-- Tab 1: Local Folders -->
+        <section id="panel-source-local" class="source-panel active">
+          <div class="panel-actions">
+            <button id="btn-pick-folder" class="primary-btn full-width">
+              + Browse Folder (Windows Explorer)
+            </button>
+            <form id="form-add-folder" class="inline-form">
+              <input id="input-folder-path" type="text" placeholder="Or paste folder path e.g. D:\Supernote\Note" autocomplete="off">
+              <button type="submit" class="secondary-btn">Add</button>
+            </form>
+          </div>
+
+          <div class="section-header">
+            <span>Saved Folders</span>
+          </div>
+          <ul id="saved-folders-list" class="saved-folders-list"></ul>
+
+          <div class="section-header">
+            <span>Notes in Active Folder</span>
+            <button id="btn-refresh-tree" class="mini-btn" title="Refresh folder tree">↻</button>
+          </div>
+
+          <div class="filter-box">
+            <input id="input-tree-filter" type="search" placeholder="Filter filenames or search notes (/)">
+            <button id="btn-folder-deep-search" class="mini-btn" title="Search text & keywords inside all notes in active folder">Deep</button>
+          </div>
+
+          <div id="deep-search-results" class="deep-search-results hidden"></div>
+          <div id="local-tree-container" class="tree-container">
+            <div class="empty-hint">Add or browse a folder to list your `.note` notebooks.</div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Manta USB (MTP) -->
+        <section id="panel-source-mtp" class="source-panel hidden">
+          <div class="panel-actions">
+            <button id="btn-scan-mtp" class="primary-btn full-width">Scan USB Devices (Supernote Manta)</button>
+            <label class="checkbox-row">
+              <input id="chk-mtp-refresh" type="checkbox">
+              <span>Force re-copy from Manta on open</span>
+            </label>
+          </div>
+          <div id="mtp-devices-list" class="mtp-devices-list">
+            <div class="empty-hint">Connect your Supernote Manta via USB and click Scan.</div>
+          </div>
+          <div id="mtp-browser" class="mtp-browser hidden">
+            <div class="mtp-nav-bar">
+              <div id="mtp-breadcrumbs" class="mtp-breadcrumbs"></div>
+              <button id="btn-mtp-note-root" class="mini-btn" title="Jump to Note folder">Note/</button>
+            </div>
+            <div id="mtp-entries-list" class="mtp-entries-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Recent & Drag-Drop Upload -->
+        <section id="panel-source-recent" class="source-panel hidden">
+          <div class="panel-actions">
+            <label class="upload-dropzone" for="input-file-upload">
+              <input id="input-file-upload" type="file" accept=".note" hidden>
+              <strong>Drop a .note file anywhere</strong>
+              <span>or click to upload from this device</span>
+            </label>
+          </div>
+          <div class="section-header"><span>Recently Opened</span></div>
+          <ul id="recent-notes-list" class="recent-notes-list"></ul>
+        </section>
+      </aside>
+
+      <!-- Center Viewport -->
+      <main id="viewer-viewport" class="viewer-viewport" tabindex="0">
+        <div id="welcome-state" class="welcome-state">
+          <div class="welcome-card">
+            <h1>View your Supernote Manta notes directly</h1>
+            <p>No batch PDF conversion needed. Open `.note` files straight from your local folders, your synced cloud folder, or your USB-connected Supernote Manta.</p>
+            <div class="welcome-actions">
+              <button id="btn-welcome-browse" class="primary-btn">Choose Local Folder</button>
+              <button id="btn-welcome-mtp" class="secondary-btn">Connect Supernote Manta (USB)</button>
+              <label class="secondary-btn file-label" for="input-file-upload">Open a .note File</label>
+            </div>
+            <div class="shortcuts-grid">
+              <div><kbd>←</kbd> / <kbd>→</kbd> Prev / Next page</div>
+              <div><kbd>+</kbd> / <kbd>−</kbd> Zoom in / out</div>
+              <div><kbd>W</kbd> / <kbd>F</kbd> Fit Width / Page</div>
+              <div><kbd>Ctrl</kbd> + Wheel Smooth zoom</div>
+              <div><kbd>D</kbd> Toggle Dark mode</div>
+              <div><kbd>/</kbd> Search notes</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="viewer-canvas-container" class="viewer-canvas-container hidden"></div>
+        <div id="viewer-loading" class="viewer-loading hidden">Rendering page...</div>
+      </main>
+
+      <!-- Right Inspector Resize Handle & Panel -->
+      <div id="right-resize-handle" class="resize-handle" role="separator" aria-orientation="vertical" title="Drag to resize inspector (double-click to reset)"></div>
+      <aside id="right-sidebar" class="sidebar sidebar-right">
+        <div class="inspector-tabs" role="tablist">
+          <button class="inspector-tab active" data-tab="thumbs">Thumbs</button>
+          <button class="inspector-tab" data-tab="headings">Headings</button>
+          <button class="inspector-tab" data-tab="keywords">Tags</button>
+          <button class="inspector-tab" data-tab="links">Links</button>
+          <button class="inspector-tab" data-tab="layers">Layers</button>
+          <button class="inspector-tab" data-tab="text">Text</button>
+          <button class="inspector-tab" data-tab="ai">AI</button>
+        </div>
+
+        <div class="inspector-body">
+          <div id="tab-thumbs" class="inspector-pane active">
+            <div id="thumbs-grid" class="thumbs-grid">
+              <div class="empty-hint">Open a notebook to view page thumbnails.</div>
+            </div>
+          </div>
+
+          <div id="tab-headings" class="inspector-pane hidden">
+            <div id="headings-list" class="headings-list">
+              <div class="empty-hint">No Supernote headings found in this notebook.</div>
+            </div>
+          </div>
+
+          <div id="tab-keywords" class="inspector-pane hidden">
+            <div id="keywords-list" class="keywords-list">
+              <div class="empty-hint">No Supernote keywords found in this notebook.</div>
+            </div>
+          </div>
+
+          <div id="tab-links" class="inspector-pane hidden">
+            <div id="links-list" class="links-list">
+              <div class="empty-hint">No Supernote links found in this notebook.</div>
+            </div>
+          </div>
+
+          <div id="tab-layers" class="inspector-pane hidden">
+            <div class="layers-header">
+              <span>Current Page Layers</span>
+              <button id="btn-reset-layers" class="mini-btn">Reset</button>
+            </div>
+            <div id="layers-list" class="layers-list">
+              <div class="empty-hint">Open a notebook to toggle layers.</div>
+            </div>
+          </div>
+
+          <div id="tab-text" class="inspector-pane hidden">
+            <div class="text-search-row">
+              <input id="input-note-search" type="search" placeholder="Search inside this notebook...">
+              <button id="btn-note-search" class="secondary-btn">Find</button>
+            </div>
+            <div id="note-search-results" class="note-search-results hidden"></div>
+            <div class="section-header">
+              <span>Page Text <span id="text-source-badge" class="text-source-badge hidden"></span></span>
+              <button id="btn-copy-text" class="mini-btn">Copy</button>
+            </div>
+            <pre id="page-recognized-text" class="recognized-text">Open a notebook to view embedded or AI-extracted text.</pre>
+          </div>
+
+          <div id="tab-ai" class="inspector-pane hidden">
+            <div class="ai-status-bar">
+              <span id="ai-status-pill" class="ai-pill offline">Checking Local AI...</span>
+              <div class="ai-status-actions">
+                <button id="btn-ai-refresh" class="mini-btn" title="Re-scan local Ollama / LM Studio">↻</button>
+                <button id="btn-ai-settings" class="mini-btn" title="Local AI Settings">Settings</button>
+              </div>
+            </div>
+
+            <div id="ai-settings-box" class="ai-settings-box hidden">
+              <label class="ai-field">
+                <span>AI Mode</span>
+                <select id="ai-provider-mode">
+                  <option value="local">Local Only (100% Offline)</option>
+                  <option value="local_or_cloud">Local First, Cloud Fallback</option>
+                  <option value="cloud">Cloud API</option>
+                </select>
+              </label>
+
+              <div id="ai-local-settings-group" class="ai-subgroup">
+                <label class="ai-field">
+                  <span>Local Backend</span>
+                  <select id="ai-backend-select">
+                    <option value="ollama">Ollama (Local)</option>
+                    <option value="openai_local">LM Studio / llama.cpp (Local)</option>
+                  </select>
+                </label>
+                <label class="ai-field">
+                  <span>Local Endpoint (localhost only)</span>
+                  <input id="ai-endpoint-input" type="text" placeholder="http://127.0.0.1:11434">
+                </label>
+                <label class="ai-field">
+                  <span>Local Vision Model (Handwriting OCR)</span>
+                  <select id="ai-vision-model-select"></select>
+                </label>
+                <label class="ai-field">
+                  <span>Local Summary Model</span>
+                  <select id="ai-text-model-select"></select>
+                </label>
+              </div>
+
+              <div id="ai-cloud-settings-group" class="ai-subgroup hidden">
+                <label class="ai-field">
+                  <span>AI Provider</span>
+                  <select id="ai-cloud-provider">
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic Claude</option>
+                    <option value="xai">xAI (Grok)</option>
+                    <option value="mistral">Mistral AI</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="openai_custom">Custom OpenAI-Compatible (HTTPS)</option>
+                  </select>
+                </label>
+                <label id="ai-cloud-endpoint-wrap" class="ai-field hidden">
+                  <span>Custom Endpoint (https://)</span>
+                  <input id="ai-cloud-endpoint" type="text" placeholder="https://api.example.com/v1">
+                </label>
+                <label class="ai-field">
+                  <span>API Key <em id="ai-key-status-label"></em></span>
+                  <div class="inline-form">
+                    <input id="ai-api-key-input" type="password" placeholder="Paste API key..." autocomplete="off">
+                    <button id="btn-ai-clear-key" type="button" class="mini-btn" title="Remove saved API key">Clear</button>
+                  </div>
+                </label>
+                <label class="ai-field">
+                  <span>Model</span>
+                  <select id="ai-cloud-model-select">
+                    <option value="">Auto (Detect from API Key)</option>
+                  </select>
+                </label>
+                <label id="ai-cloud-custom-model-wrap" class="ai-field hidden">
+                  <span>Custom Model ID (optional)</span>
+                  <input id="ai-cloud-custom-model" type="text" placeholder="Leave blank for Auto">
+                </label>
+                <div class="ai-privacy-note">
+                  Stored locally in <code>secrets.local.json</code> (excluded from GitHub via <code>.gitignore</code>).
+                </div>
+              </div>
+
+              <button id="btn-ai-save-config" class="secondary-btn full-width">Save AI Settings</button>
+            </div>
+
+            <div id="ai-setup-guide" class="ai-setup-guide hidden"></div>
+
+            <div id="ai-note-readiness" class="ai-readiness">
+              Open any `.note` file to extract handwriting text or summarize.
+            </div>
+
+            <div class="ai-section">
+              <div class="section-header"><span>Page Scope</span></div>
+              <div class="ai-scope-row">
+                <select id="ai-scope-select">
+                  <option value="current">Current Page</option>
+                  <option value="range">Page Range</option>
+                  <option value="all">All Pages</option>
+                </select>
+                <input id="ai-range-input" type="text" class="hidden" placeholder="e.g. 1-5, 8">
+              </div>
+              <label class="checkbox-row">
+                <input id="chk-ai-force" type="checkbox">
+                <span>Re-run (ignore cached results)</span>
+              </label>
+            </div>
+
+            <div class="ai-section">
+              <div class="section-header">
+                <span id="ai-extract-heading">1. AI Text Extraction</span>
+              </div>
+              <button id="btn-ai-extract" class="primary-btn full-width" disabled>Extract Handwriting Text</button>
+              <div id="ai-extract-progress" class="ai-progress-row hidden">
+                <div class="ai-progress-text" id="ai-extract-status">Working...</div>
+                <div class="ai-progress-track"><div class="ai-progress-fill" id="ai-extract-bar"></div></div>
+                <button id="btn-ai-extract-cancel" class="mini-btn">Cancel</button>
+              </div>
+              <div id="ai-extract-output-wrap" class="hidden">
+                <div class="ai-output-actions">
+                  <button id="btn-ai-extract-copy" class="mini-btn">Copy</button>
+                  <button id="btn-ai-extract-download" class="mini-btn">Download .md</button>
+                </div>
+                <pre id="ai-extract-output" class="recognized-text ai-output"></pre>
+              </div>
+            </div>
+
+            <div class="ai-section">
+              <div class="section-header">
+                <span id="ai-summary-heading">2. AI Summarization</span>
+              </div>
+              <select id="ai-summary-style" class="full-width">
+                <option value="key_points">Key Takeaways &amp; Bullets</option>
+                <option value="action_items">Action Items &amp; Tasks</option>
+                <option value="detailed">Detailed Structured Notes</option>
+                <option value="custom">Custom Prompt...</option>
+              </select>
+              <textarea id="ai-custom-prompt" class="ai-custom-prompt hidden" rows="2" placeholder="Enter custom summarization instruction..."></textarea>
+              <button id="btn-ai-summarize" class="primary-btn full-width" disabled>Summarize</button>
+              <div id="ai-summary-progress" class="ai-progress-row hidden">
+                <div class="ai-progress-text" id="ai-summary-status">Working...</div>
+                <div class="ai-progress-track"><div class="ai-progress-fill" id="ai-summary-bar"></div></div>
+                <button id="btn-ai-summary-cancel" class="mini-btn">Cancel</button>
+              </div>
+              <div id="ai-summary-output-wrap" class="hidden">
+                <div class="ai-output-actions">
+                  <button id="btn-ai-summary-copy" class="mini-btn">Copy</button>
+                  <button id="btn-ai-summary-download" class="mini-btn">Download .md</button>
+                </div>
+                <pre id="ai-summary-output" class="recognized-text ai-output"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Status Toast, Drag-Drop Overlay & Clean Exit Overlay -->
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="drop-overlay" class="drop-overlay hidden">
+      <div class="drop-overlay-box">Drop `.note` file to open in Supernote Viewer</div>
+    </div>
+    <div id="shutdown-overlay" class="shutdown-overlay hidden">
+      <div class="welcome-card">
+        <h2>Supernote Viewer Closed</h2>
+        <p>The local server has shut down and the Command Prompt window has closed cleanly. You can close this browser tab.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

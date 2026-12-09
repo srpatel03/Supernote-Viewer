@@ -1,0 +1,37 @@
+# Vibecoding & agent history (excluded from Git per project rules)
+.agent/
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Local runtime state, caches, user config & API secrets
+.cache/
+uploads/
+config.local.json
+secrets.local.json
+*.local.json
+secrets.*
+
+# Supernote & exported documents
+*.note
+*.pdf
+*.mark
+
+# Testing, logs & OS files
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini

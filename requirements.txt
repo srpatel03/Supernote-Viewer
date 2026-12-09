@@ -1,0 +1,6 @@
+flask>=3.0,<4.0
+waitress>=3.0,<4.0
+supernotelib>=0.7.3
+pillow>=10.0
+reportlab>=4.0
+pytest>=8.0

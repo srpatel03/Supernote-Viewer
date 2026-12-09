@@ -1,0 +1,23 @@
+[project]
+name = "supernote-viewer"
+version = "0.1.0"
+description = "Local Windows Web-UI viewer for Supernote Manta (.note) files without PDF conversion"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0,<4.0",
+    "waitress>=3.0,<4.0",
+    "supernotelib>=0.7.3",
+    "pillow>=10.0",
+    "reportlab>=4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
